@@ -110,7 +110,7 @@ In dimension two, $\beta_2 = 4/3$ (equivalently $\Fltsym(2) = 8/3$), attained on
   Then $\intr(C_\phi) \cap \Z^3 = \{0\}$, $\vol(C_\phi) = 4\phi$, and $\lambda_1(C_\phi^*, \Z^3) = \phi = 1.6180339887\ldots$, attained simultaneously on $6$ antipodal pairs of dual vectors.
   \item \textbf{Rational $4$-Facet Polytope ($m=4$).} There exists an explicit rational $4\times 3$ matrix $A_4$ with denominator $10^4$ (given in Section~\ref{sec:lower}) such that $C_4 = \{x \in \R^3 : \|A_4 x\|_\infty \le 1\}$ has $\intr(C_4) \cap \Z^3 = \{0\}$ and exact dual minimum
   \[
-    \lambda_1(C_4^*, \Z^3) \;=\; \frac{10{,}902{,}518{,}750}{6{,}604{,}276{,}151} \;=\; 1.65082721\ldots \;>\; 1.65082.
+    \beta_4 \;:=\; \lambda_1(C_4^*, \Z^3) \;=\; \frac{10{,}902{,}518{,}750}{6{,}604{,}276{,}151} \;=\; 1.65082721\ldots \;>\; 1.65082.
   \]
 \end{enumerate}
 Hence $\beta_3 \in [1.650827, 1.73]$.
@@ -179,15 +179,15 @@ As a warm-up demonstrating the power of facet-pinning, we prove Theorem~\ref{thm
 \begin{proof}[Proof of Theorem~\ref{thm:beta2} ($\beta_2 = 4/3$)]
 By Theorem~\ref{thm:pushing}, it suffices to consider compact facet-pinned polygons $C \subset \R^2$ with $m \in \{2, 3\}$ facet pairs. Since $p_1, p_2 \in \Z^2$ have distinct nonzero parities and $\conv(\pm p_1, \pm p_2) \subseteq C$ has area $2|\det(p_1, p_2)| \le 4$, we get $|\det(p_1, p_2)| \le 2$; determinant~$2$ forces $(p_1+p_2)/2 \in \Z^2$, violating distinct parities. Thus $|\det(p_1, p_2)| = 1$, and up to $\GL_2(\Z)$ we have $p_1 = (1,0)$, $p_2 = (0,1)$.
 
-If $m = 2$ (a parallelogram), $a_1 = (1, s_1)$, $a_2 = (s_2, 1)$ with $|s_1|, |s_2| \le 1$. Hollowness at $(1,-1)$ and $(1,1)$ forces $s_1 s_2 \le 0$; WLOG $s_1 \in [0, 1]$ and $s_2 = -r$ with $r \in [0, 1]$, giving $\lambda_1(C^*, \Z^2) \le \min\bigl(\frac{1+s_1}{1+s_1 r}, \frac{1+r}{1+s_1 r}\bigr) \le \frac{1+\sqrt{2}}{2} \approx 1.2071 < 4/3$.
+If $m = 2$ (a parallelogram), facet-pinning gives $a_1 = (1, s_1)$ and $a_2 = (s_2, 1)$ with $s_1, s_2 \in (-1, 1)$ strictly. If $s_1 s_2 > 0$, then either $s_1, s_2 \in (0, 1)$ (giving $|\langle a_i, (1,-1) \rangle| = |1 - s_i| < 1$ for $i=1,2$, so $(1,-1) \in \intr(C)$) or $s_1, s_2 \in (-1, 0)$ (so $(1,1) \in \intr(C)$), contradicting $\intr(C)\cap\Z^2 = \{0\}$. Hence $s_1 s_2 \le 0$. By reflecting $e_2 \mapsto -e_2$ if needed, assume $s_1 \in [0, 1)$ and $s_2 = -r$ with $r \in [0, 1)$. Then $a_1 - s_1 a_2 = (1 + s_1 r, 0)$ and $r a_1 + a_2 = (0, 1 + s_1 r)$ give $h_C(e_1) \le \frac{1+s_1}{1+s_1 r}$ and $h_C(e_2) \le \frac{1+r}{1+s_1 r}$. Setting $x = \min(s_1, r) \in [0, 1)$, we have $\lambda_1(C^*, \Z^2) \le \min\bigl(\frac{1+s_1}{1+s_1 r}, \frac{1+r}{1+s_1 r}\bigr) \le \frac{1+x}{1+x^2} \le \frac{1+\sqrt{2}}{2} < \frac{4}{3}$ (since $\frac{1+x}{1+x^2} < \frac{4}{3} \iff 4x^2 - 3x + 1 = (2x - \frac{3}{4})^2 + \frac{7}{16} > 0$).
 
-If $m = 3$, Cramer's rule and distinct parities force $p_3 = (1, -1)$ (up to sign flip). Then $a_1 = (1, s_1)$, $a_2 = (s_2, 1)$, $a_3 = (t, t-1)$ with $s_1, s_2, t \in [0, 1]$. Direct linear combinations yield:
+If $m = 3$, Cramer's rule and distinct parities force $p_3 = (1, -1)$ (up to sign flip). By the strict facet-pinning condition~\eqref{eq:pinned}, we have $a_1 = (1, s_1)$, $a_2 = (s_2, 1)$, $a_3 = (t, t-1)$ with $s_1, s_2, t \in (0, 1)$ \emph{strictly} (since $|\langle a_1, p_3 \rangle| = |1-s_1| < 1 \implies s_1 \in (0, 1)$, $|\langle a_2, p_3 \rangle| = |s_2 - 1| < 1 \implies s_2 \in (0, 1)$, and $|\langle a_3, p_1 \rangle| = |t| < 1$, $|\langle a_3, p_2 \rangle| = |t-1| < 1 \implies t \in (0, 1)$). Direct linear combinations yield:
 \begin{align*}
   (1-t)a_1 + s_1 a_3 &= (1 - t + s_1 t,\, 0) &&\implies h_C(e_1) \le \frac{1 - t + s_1}{1 - t + s_1 t}, \\
   t a_2 + s_2(-a_3) &= (0,\, t + s_2(1-t)) &&\implies h_C(e_2) \le \frac{t + s_2}{t + s_2(1-t)}, \\
   (1-s_2)a_1 + (1-s_1)a_2 &= (1 - s_1 s_2,\, 1 - s_1 s_2) &&\implies h_C(e_1+e_2) \le \frac{2 - s_1 - s_2}{1 - s_1 s_2}.
 \end{align*}
-Substitute $s_1 = \frac{1}{2} + X$, $s_2 = \frac{1}{2} + Y$, $t = \frac{1}{2} + Z$ with $X, Y, Z \in [-\frac{1}{2}, \frac{1}{2}]$. Since the three denominators are strictly positive on $[0, 1]^3$ (indeed $1-t+s_1 t$, $t+s_2(1-t)$, and $1-s_1 s_2$ vanish only when $(s_1,s_2,t)$ hits a degenerate corner where the numerator also vanishes or the inequality fails), if all three bounds strictly exceeded $4/3$, clearing denominators would give simultaneously
+Because $s_1, s_2, t \in (0, 1)$ strictly, all three denominators $1 - t + s_1 t > 0$, $t + s_2(1-t) > 0$, and $1 - s_1 s_2 > 0$ are strictly positive. Substitute $s_1 = \frac{1}{2} + X$, $s_2 = \frac{1}{2} + Y$, $t = \frac{1}{2} + Z$ with $X, Y, Z \in (-\frac{1}{2}, \frac{1}{2})$. If all three bounds strictly exceeded $4/3$, clearing positive denominators would give simultaneously
 \[
   (1 + 4X)(1 - 4Z) > 1, \qquad (1 + 4Y)(1 + 4Z) > 1, \qquad (1 - 4X)(1 - 4Y) > 1.
 \]
@@ -520,7 +520,9 @@ Our deduction of Theorem~\ref{thm:flt3} uses only that $K - K$ is origin-symmetr
 \appendix
 \section{Explicit Unimodular Symmetry Reductions}\label{app:sym}
 
-For each class using a symmetry reduction in \texttt{certify\_exact\_int128.cpp}, we list the exact pinned facet $f_0$, the local affine coordinates $(u, v)$ on $Q_{f_0}(P)$ (with $a_{f_0}[c_1] = u$, $a_{f_0}[c_2] = v$, and $a_{f_0}[c_0]$ determined by $\langle a_{f_0}, p_{f_0} \rangle = 1$), the exact halfplane cuts defining the fundamental polygon $F \subset Q_{f_0}(P)$, and the exact tiling index $[Q_{f_0} : F]$ verified by pairwise interior-disjoint polygonal tilings in \texttt{verify\_zero\_float.py} (Check~3):
+For each class $P = \{p_0, \dots, p_{m-1}\}$ using a symmetry reduction in \texttt{certify\_exact\_int128.cpp}, let $\Aut(\pm P) := \{U \in \GL_3(\Z) : U(\pm P) = \pm P\}$ denote the finite unimodular automorphism group of the full signed facet-point configuration $\pm P$, and let $G_{f_0} := \{U \in \Aut(\pm P) : U(p_{f_0}) = \pm p_{f_0}\}$ be the stabilizer of the distinguished pair $\pm p_{f_0}$. Because every $U \in G_{f_0}$ is unimodular and permutes the remaining pairs $\{\pm p_j : j \neq f_0\}$, its contragredient action $a_i \mapsto \sigma_i U^{-\top} a_{\pi^{-1}(i)}$ ($\sigma_i \in \{\pm 1\}$) maps the entire product $\prod_{i=0}^{m-1} Q_i(P)$ bijectively onto itself while preserving both $\intr(C)\cap\Z^3 = \{0\}$ and $\lambda_1(C^*, \Z^3)$. Consequently, if $F \subset Q_{f_0}(P)$ is a fundamental polygon whose $G_{f_0}$-images tile $Q_{f_0}(P)$, then every configuration $(a_0,\dots,a_{m-1}) \in \prod_{i=0}^{m-1} Q_i(P)$ is $G_{f_0}$-equivalent to a configuration with $a_{f_0} \in F$ and $a_j \in Q_j(P)$ ($j \neq f_0$) unrestricted, so restricting only $Q_{f_0}(P)$ to $F$ is completely lossless.
+
+Below we list for each reduced class the pinned facet $f_0$, the local affine coordinates $(u, v)$ on $Q_{f_0}(P)$ (with $a_{f_0}[c_1] = u$, $a_{f_0}[c_2] = v$, and $a_{f_0}[c_0]$ determined by $\langle a_{f_0}, p_{f_0} \rangle = 1$), the exact halfplane cuts defining $F \subset Q_{f_0}(P)$, and the exact tiling index $[Q_{f_0} : F]$ verified by enumerating $G_{f_0} \le \Aut(\pm P)$ and checking pairwise interior-disjoint polygonal tilings of $Q_{f_0}(P)$ in \texttt{verify\_zero\_float.py} (Check~3):
 
 \begin{center}
 \scriptsize
