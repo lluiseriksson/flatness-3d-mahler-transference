@@ -1,0 +1,41 @@
+name: Triple Verification CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  verify-python-and-cpp:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run AST-audited zero-float exact-Q Python verifier
+        run: python3 -u verify_zero_float.py
+      - name: Compile zero-float __int128 C++17 certifier (-Werror), certify fast classes, and independently replay proof trees in Python
+        run: |
+          g++ -O3 -fopenmp -std=c++17 -Wall -Wextra -Werror certify_exact_int128.cpp -o certify_exact_int128
+          ./certify_exact_int128 173 100 0 0 cert_c1.txt
+          ./certify_exact_int128 173 100 0 1 cert_c2.txt
+          python3 -u replay_cert.py 0 cert_c1.txt 173 100
+          python3 -u replay_cert.py 1 cert_c2.txt 173 100
+          ./certify_exact_int128 173 100 5000000 3
+          ./certify_exact_int128 173 100 5000000 5
+          ./certify_exact_int128 173 100 5000000 15
+
+  verify-lean4:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan & Lean 4.36.0
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+      - name: Build Flt3Beta3 (-DwarningAsError=true) and audit axioms
+        working-directory: lean
+        run: |
+          lake build
+          lake env lean AuditAxioms.lean | tee axioms.out
+          ! grep -q "sorryAx" axioms.out
+          ! grep -q "ofReduceBool" axioms.out

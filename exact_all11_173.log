@@ -1,0 +1,12 @@
+=== 100% ZERO-FLOAT EXACT-INTEGER (__int128) CERTIFIER (threads=16, B*=173/100, max_nodes=25000000) ===
+Class # 0 [D1_Z3  m=3] B*=173/100 -> EXACT_PROVED!! | nodes=    73889 (vol=  4688, pvol=  461, hol=  11819, u=   19977, fail=0) | maxd=29 | 0.424s
+Class # 1 [D2_bcc m=3] B*=173/100 -> EXACT_PROVED!! | nodes=    63219 (vol=  5956, pvol=   62, hol=  11810, u=   13782, fail=0) | maxd=30 | 0.391s
+Class # 3 [D1_Z3  m=4] B*=173/100 -> EXACT_PROVED!! | nodes=   612971 (vol=     0, pvol=    0, hol=  82932, u=  223554, fail=0) | maxd=40 | 4.022s
+Class # 4 [D1_Z3  m=4] B*=173/100 -> EXACT_PROVED!! | nodes=  1358953 (vol=     0, pvol=    0, hol= 212539, u=  466938, fail=0) | maxd=45 | 10.040s
+Class # 5 [D2_bcc m=4] B*=173/100 -> EXACT_PROVED!! | nodes=   400661 (vol=     0, pvol=    0, hol=  73456, u=  126875, fail=0) | maxd=45 | 2.886s
+Class # 8 [D1_Z3  m=5] B*=173/100 -> EXACT_PROVED!! | nodes=  2458703 (vol=     0, pvol=    0, hol= 212130, u= 1017222, fail=0) | maxd=46 | 26.793s
+Class # 9 [D2_bcc m=5] B*=173/100 -> EXACT_PROVED!! | nodes=  4147007 (vol=     0, pvol=    0, hol= 470887, u= 1602617, fail=0) | maxd=50 | 48.581s
+Class #11 [D1_Z3  m=6] B*=173/100 -> EXACT_PROVED!! | nodes=  5092021 (vol=     0, pvol=    0, hol=  98307, u= 2447704, fail=0) | maxd=48 | 87.182s
+Class #12 [D2_bcc m=6] B*=173/100 -> EXACT_PROVED!! | nodes=  6675437 (vol=     0, pvol=    0, hol= 352498, u= 2985221, fail=0) | maxd=51 | 108.896s
+Class #14 [D2_bcc m=7] B*=173/100 -> EXACT_PROVED!! | nodes=  4001953 (vol=     0, pvol=    0, hol=      0, u= 2000977, fail=0) | maxd=51 | 110.761s
+Class #15 [COPL_3 m=3] B*=173/100 -> EXACT_PROVED!! | nodes=   778199 (vol= 46332, pvol= 3035, hol= 132679, u=  207054, fail=0) | maxd=35 | 3.081s

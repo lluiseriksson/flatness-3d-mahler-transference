@@ -1,0 +1,7 @@
+name = "Flt3Beta3"
+version = "1.0.0"
+defaultTargets = ["Flt3Beta3"]
+
+[[lean_lib]]
+name = "Flt3Beta3"
+moreLeanArgs = ["-DwarningAsError=true"]

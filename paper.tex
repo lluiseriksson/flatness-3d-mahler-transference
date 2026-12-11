@@ -1,0 +1,584 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,multirow,tabularx}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\usepackage{enumitem}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{openprob}[theorem]{Open Problem}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Flt}{\mathrm{Flt}}
+\newcommand{\Fltsym}{\mathrm{Flt}_{\mathrm{sym}}^{(0)}}
+\newcommand{\vol}{\mathrm{vol}}
+\newcommand{\conv}{\mathrm{conv}}
+\newcommand{\relint}{\mathrm{relint}}
+\newcommand{\intr}{\mathrm{int}}
+\newcommand{\GL}{\mathrm{GL}}
+\newcommand{\SL}{\mathrm{SL}}
+\newcommand{\Aut}{\mathrm{Aut}}
+\newcommand{\Stab}{\mathrm{Stab}}
+
+\title{\textbf{A Mahler-Free Upper Bound $\beta_3 \le 173/100$ for Three-Dimensional Dual Transference and a New Upper Bound $\Flt(3) < 3.885$ for Khinchin's Flatness Constant}}
+
+\author{Llu\'is Eriksson\\[4pt]
+\small Eriksson Lab --- Independent Research \quad $\cdot$ \quad \texttt{https://airr.science}\\[-2pt]
+\small Code \& Lean~4 artifact: \url{https://github.com/lluiseriksson/flatness-3d-mahler-transference}}
+
+\date{December 11, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Let $\beta_d := \sup_{C = -C \subset \R^d} \lambda_1(C, \Lambda)\,\lambda_1(C^*, \Lambda^*)$ denote the $d$-dimensional symmetric Mahler dual transference constant, where $C$ ranges over origin-symmetric convex bodies in $\R^d$, $\Lambda \subset \R^d$ over full-rank lattices, and $C^*$ and $\Lambda^*$ over their polars. By Minkowski's first theorem and the Iriyeh--Shibata proof of the three-dimensional Mahler conjecture ($\vol(C)\vol(C^*) \ge 32/3$), the standing upper bound has been $\beta_3 \le 6^{1/3} \approx 1.817121$, which Averkov, Codenotti, Macchia, and Santos (2021) combined with Hurkens's planar flatness constant to obtain $\Flt(3) < 3.972$ for Khinchin's three-dimensional flatness constant (recently sharpened to $\Flt(3) \le 3.91$ by Uyar, December 2026, still relying on the three-dimensional Mahler inequality).
+
+We establish the first strict sub-$6^{1/3}$ bound on $\beta_3$,
+\[
+  \beta_3 \;\le\; \frac{173}{100} \;=\; 1.73, \qquad \Fltsym(3) \;=\; 2\beta_3 \;\le\; \frac{173}{50} \;=\; 3.46,
+\]
+\emph{completely independently of the three-dimensional Mahler conjecture}. As an immediate one-line corollary via the Averkov--Codenotti--Macchia--Santos difference-body inequality, we obtain a new upper bound on Khinchin's three-dimensional flatness constant:
+\[
+  \Flt(3) \;\le\; 1 + \frac{2}{\sqrt{3}} + \frac{173}{100} \;=\; 3.8847005\ldots \;<\; \frac{3885}{1000} \;<\; 3.89.
+\]
+Our proof rests on three elementary structural pillars: (i) a finite facet-pushing reduction to facet-pinned origin-symmetric polytopes ($3 \le m \le 7$ facet pairs, requiring neither Lov\'asz's structure theorem nor Mahler's conjecture); (ii) a self-contained algebraic $\GL_3(\Z)$ classification showing that every three-dimensional configuration falls into exactly $11$ finite equivalence classes ($\mathcal{C}_1,\dots,\mathcal{C}_{10}$ of rank~$3$ plus $1$ coplanar parallelepiped class $\mathcal{C}_{11}$ bounded via the hexagonal covering radius $2/3$); and (iii) an Exact Multilinear Vertex-Attainment Theorem reducing continuous three-facet support bounds over polygon products to exact integer corner checks. Alongside our upper bound, we present a three-line Book proof of the exact planar constant $\beta_2 = 4/3$, an exact $\Q(\sqrt{5})$ golden parallelepiped achieving $\beta(C_\phi) = \phi = \frac{1+\sqrt{5}}{2}$, and an explicit rational $4$-facet witness achieving $\beta_3 \ge \frac{10902518750}{6604276151} > 1.65082$, bracketing $\beta_3 \in [1.650827, 1.73]$. All algebraic foundations ($16$ audited theorems) are formally verified in standalone \texttt{Init}-only Lean~4.36.0 (\texttt{0 sorryAx}, \texttt{0 Lean.ofReduceBool}), the classification and symmetry tilings are cross-checked by an AST-audited zero-float pure-stdlib Python verifier, all $11$ classes are exhaustively certified in $403.0\,\mathrm{s}$ ($25{,}663{,}013$ nodes, $12{,}831{,}512$ certified leaves, $0$ failures) by a zero-float exact-integer \texttt{\_\_int128} C++17 certifier, and exported proof trees are independently replayed bit-for-bit by a separate zero-float pure-stdlib Python tree verifier.
+\end{abstract}
+
+\section{Introduction and Main Results}
+
+A compact convex body $K \subset \R^d$ is called \emph{hollow} (or \emph{lattice-free}) with respect to the integer lattice $\Z^d$ if $\intr(K) \cap \Z^d = \emptyset$. Its \emph{lattice width} is
+\[
+  w(K) \;:=\; \min_{u \in \Z^d \setminus \{0\}} \Bigl(\max_{x \in K} \langle u, x \rangle - \min_{x \in K} \langle u, x \rangle\Bigr) \;=\; \min_{u \in \Z^d \setminus \{0\}} h_{K - K}(u),
+\]
+where $h_S(u) := \max_{x \in S} \langle u, x \rangle$ denotes the support function of $S$. Khinchin's celebrated flatness theorem \cite{Khinchin1948} asserts that the \emph{$d$-dimensional flatness constant}
+\[
+  \Flt(d) \;:=\; \sup\bigl\{ w(K) : K \subset \R^d \text{ compact convex},\; \intr(K) \cap \Z^d = \emptyset \bigr\}
+\]
+is finite for every $d \ge 1$. While $\Flt(1) = 1$ is trivial and Hurkens \cite{Hurkens1990} determined the exact planar value $\Flt(2) = 1 + \frac{2}{\sqrt{3}} \approx 2.1547005$, the exact value of $\Flt(3)$ remains a prominent open problem in the geometry of numbers (Problem~\texttt{73a} of Tao's \emph{Optimization Problems} catalog). Codenotti and Santos \cite{CS2019} constructed a hollow tetrahedron of lattice width $2 + \sqrt{2} \approx 3.4142136$ and conjectured that $\Flt(3) = 2 + \sqrt{2}$. On the upper side, Averkov, Codenotti, Macchia, and Santos \cite{ACMS2021} established $\Flt(3) < 3.972$ by combining Hurkens's planar theorem with the three-dimensional symmetric Mahler inequality $\vol(C)\vol(C^*) \ge 32/3$ proved by Iriyeh and Shibata \cite{IS2020}. Very recently, Uyar \cite{Uyar2026} refined the slab-packing and polar-section estimates around the Mahler inequality to obtain $\Flt(3) \le 391/100 = 3.91$.
+
+A central invariant controlling both symmetric flatness and the ACMS bridge is the \emph{symmetric Mahler dual transference constant}. For an origin-symmetric convex body $C = -C \subset \R^d$ with $0 \in \intr(C)$ and a full-rank lattice $\Lambda \subset \R^d$, define the first successive minimum $\lambda_1(C, \Lambda) := \min\{\lambda > 0 : \lambda C \cap (\Lambda \setminus \{0\}) \neq \emptyset\}$ and the polar body $C^* := \{y \in \R^d : \langle y, x \rangle \le 1 \ \forall x \in C\}$. By affine invariance,
+\[
+  \beta_d \;:=\; \sup_{\substack{C = -C \subset \R^d \\ \Lambda \subset \R^d}} \lambda_1(C, \Lambda)\,\lambda_1(C^*, \Lambda^*)
+  \;=\; \sup\Bigl\{ \lambda_1(C^*, \Z^d) : C = -C \subset \R^d,\; \intr(C) \cap \Z^d = \{0\} \Bigr\},
+\]
+where $\lambda_1(C^*, \Z^d) = \min_{u \in \Z^d \setminus \{0\}} h_C(u)$. Defining the origin-symmetric lattice-width constant $\Fltsym(d) := \sup\{w(C) : C = -C \subset \R^d \text{ compact convex},\; \intr(C) \cap \Z^d = \{0\}\}$, every such body satisfies $w(C) = \min_{u \neq 0}(h_C(u) + h_C(-u)) = 2\lambda_1(C^*, \Z^d)$, hence $\Fltsym(d) = 2\beta_d$ identically.
+
+The blind Minkowski--Mahler upper bound on $\beta_3$ proceeds by combining Minkowski's first theorem on $C$ ($\vol(C) \le 8$) and on $C^*$ ($\lambda_1(C^*, \Z^3)^3 \vol(C^*) \le 8$) with Iriyeh--Shibata's 58-page proof of the 3D Mahler conjecture ($\vol(C)\vol(C^*) \ge 32/3$):
+\[
+  \lambda_1(C^*, \Z^3)^3 \;\le\; \frac{8}{\vol(C^*)} \;\le\; \frac{8 \vol(C)}{32/3} \;\le\; 6 \quad\Longrightarrow\quad \beta_3 \;\le\; 6^{1/3} \approx 1.8171206.
+\]
+Crucially, this estimate suffers a severe structural loss: $\vol(C)\vol(C^*) = 32/3$ is attained only for cubes and octahedra (Hanner polytopes), where an axis-aligned cube of volume~$8$ actually has $\lambda_1(C^*, \Z^3) = 1$, far below $6^{1/3}$. In this paper, we bypass the Mahler volume product entirely and bound $\beta_3$ directly via Minkowski's 1896 parity theorem and an exact finite classification in $\GL_3(\Z)$.
+
+\begin{theorem}[Mahler-Free Upper Bound on 3D Dual Transference]\label{thm:beta3}
+Every origin-symmetric convex body $C \subset \R^3$ and every full-rank lattice $\Lambda \subset \R^3$ satisfy
+\[
+  \lambda_1(C, \Lambda)\,\lambda_1(C^*, \Lambda^*) \;\le\; \frac{173}{100} \;=\; 1.73.
+\]
+Consequently, $\beta_3 \le \frac{173}{100}$ and $\Fltsym(3) = 2\beta_3 \le \frac{173}{50} = 3.46$. The proof does not invoke the three-dimensional Mahler conjecture \cite{IS2020}.
+\end{theorem}
+
+\begin{theorem}[New Upper Bound on Khinchin's 3D Flatness Constant]\label{thm:flt3}
+Every hollow compact convex body $K \subset \R^3$ satisfies
+\[
+  w(K) \;\le\; 1 + \frac{2}{\sqrt{3}} + \frac{173}{100} \;=\; 3.884700538\ldots \;<\; \frac{3885}{1000} \;<\; \frac{389}{100}.
+\]
+In particular, $\Flt(3) < 3.885$, improving both Averkov--Codenotti--Macchia--Santos~\cite{ACMS2021} ($3.972$) and Uyar~\cite{Uyar2026} ($3.91$).
+\end{theorem}
+
+\begin{theorem}[Exact Planar Constant $\beta_2 = 4/3$]\label{thm:beta2}
+In dimension two, $\beta_2 = 4/3$ (equivalently $\Fltsym(2) = 8/3$), attained on the regular parity hexagon $\conv(\pm e_1, \pm e_2, \pm(e_1-e_2))^*$. Its proof reduces to a three-line product identity over three linear inequalities.
+\end{theorem}
+
+\begin{theorem}[Exact Three-Dimensional Lower Bounds]\label{thm:lower}
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+  \item \textbf{Golden Parallelepiped ($m=3$).} Let $\phi = \frac{1+\sqrt{5}}{2}$ and
+  \[
+    A_\phi \;=\; \begin{pmatrix} 1 & -\phi^{-1} & 0 \\ 0 & 1 & -\phi^{-1} \\ \phi^{-1} & 0 & 1 \end{pmatrix}, \qquad C_\phi := \{x \in \R^3 : \|A_\phi x\|_\infty \le 1\}.
+  \]
+  Then $\intr(C_\phi) \cap \Z^3 = \{0\}$, $\vol(C_\phi) = 4\phi$, and $\lambda_1(C_\phi^*, \Z^3) = \phi = 1.6180339887\ldots$, attained simultaneously on $6$ antipodal pairs of dual vectors.
+  \item \textbf{Rational $4$-Facet Polytope ($m=4$).} There exists an explicit rational $4\times 3$ matrix $A_4$ with denominator $10^4$ (given in Section~\ref{sec:lower}) such that $C_4 = \{x \in \R^3 : \|A_4 x\|_\infty \le 1\}$ has $\intr(C_4) \cap \Z^3 = \{0\}$ and exact dual minimum
+  \[
+    \lambda_1(C_4^*, \Z^3) \;=\; \frac{10{,}902{,}518{,}750}{6{,}604{,}276{,}151} \;=\; 1.65082721\ldots \;>\; 1.65082.
+  \]
+\end{enumerate}
+Hence $\beta_3 \in [1.650827, 1.73]$.
+\end{theorem}
+
+\begin{table}[ht]
+\centering
+\caption{Comparison of standing bounds on $\beta_3$ and Khinchin's 3D flatness constant $\Flt(3)$ (as of December 2026).}
+\label{tab:literature}
+\smallskip
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Reference & $\beta_3$ bound & $\Flt(3)$ bound & Uses \cite{IS2020}? & Verification \\
+\midrule
+Codenotti--Santos (2019) \cite{CS2019} & --- & $\ge 2+\sqrt{2} \approx 3.4142$ & No & Explicit tetrahedron \\
+ACMS (2021, DAM) \cite{ACMS2021} & $\le 6^{1/3} \approx 1.8171$ & $< 3.972$ ($3.9718$) & Yes & Analytic \\
+Uyar (Dec 2026) \cite{Uyar2026} & --- & $\le 391/100 = 3.91$ & Yes & Rational Python \\
+\textbf{This work (2026)} & $\mathbf{\le 173/100 = 1.73}$ & $\mathbf{< 3.885}$ ($\mathbf{3.8847}$) & \textbf{No} & \textbf{\texttt{\_\_int128} + $\Q$-Python + Lean~4} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.98\textwidth]{fig1_beta3_flt3.pdf}
+\caption{(a) Empirical per-class maxima of $\beta(C)$ across all $11$ exhaustive $\GL_3(\Z)$ classes compared against our exact-integer upper ceiling $\beta_3 \le 173/100 = 1.73$, Minkowski+Mahler $6^{1/3} \approx 1.8171$, the golden parallelepiped $\phi \approx 1.6180$, and our exact rational $4$-facet witness $\beta_4 = 1.65083$. (b) Historical bounds on Khinchin's 3D flatness constant $\Flt(3)$.}
+\label{fig:overview}
+\end{figure}
+
+\section{Elementary Facet-Pushing Reduction and the 2D Book Proof}
+
+A key advantage of our framework is that we do not invoke Lov\'asz's characterization of maximal lattice-free sets or Blaschke selection. Instead, a finite induction reduces arbitrary origin-symmetric convex bodies to \emph{facet-pinned} polytopes.
+
+\begin{definition}[Facet-Pinned Polytope]
+An origin-symmetric polytope $C = \{x \in \R^d : |\langle a_i, x \rangle| \le 1,\; i=1,\dots,m\}$ ($a_i \in \R^d \setminus \{0\}$) with irredundant facet pairs $\pm F_i$ ($F_i = C \cap \{\langle a_i, x \rangle = 1\}$) is called \emph{facet-pinned} if $\intr(C) \cap \Z^d = \{0\}$ and for every $i \in \{1,\dots,m\}$ there exists a lattice point $p_i \in \relint(F_i) \cap \Z^d$, i.e.,
+\begin{equation}\label{eq:pinned}
+  \langle a_i, p_i \rangle = 1 \qquad\text{and}\qquad |\langle a_j, p_i \rangle| < 1 \quad \forall\, j \neq i.
+\end{equation}
+\end{definition}
+
+\begin{theorem}[Finite Facet-Pushing Reduction]\label{thm:pushing}
+For every dimension $d \ge 2$,
+\[
+  \beta_d \;=\; \sup\bigl\{ \lambda_1(C^*, \Z^d) : C \subset \R^d \text{ is a compact facet-pinned } 0\text{-symmetric polytope} \bigr\}.
+\]
+Moreover, every such polytope satisfies $d \le m \le 2^d - 1$, every $p_i$ is primitive in $\Z^d$, and the vectors $p_1, \dots, p_m$ lie in pairwise distinct nonzero residue classes of $(\Z/2\Z)^d \setminus \{0\}$.
+\end{theorem}
+
+\begin{proof}
+Let $C \subset \R^d$ be any origin-symmetric convex body with $\intr(C) \cap \Z^d = \{0\}$. By Minkowski's first theorem, $\vol(C) \le 2^d$, so $C$ contains no line and is compact. For any $\varepsilon \in (0, 1)$, inscribing a finite $0$-symmetric polytope $C_0 \subseteq C$ with $(1-\varepsilon)C \subseteq C_0 \subseteq C$ gives $\intr(C_0) \cap \Z^d = \{0\}$ and $\lambda_1(C_0^*, \Z^d) \ge (1-\varepsilon)\lambda_1(C^*, \Z^d)$.
+
+Write $C_0 = \{x \in \R^d : |\langle a_i, x \rangle| \le 1,\; i = 1,\dots,N\}$ as an irredundant H-representation. Suppose some facet pair $\pm F_i$ has $\relint(F_i) \cap \Z^d = \emptyset$. Replace $|\langle a_i, x \rangle| \le 1$ by $|\langle a_i, x \rangle| \le t$ and increase $t$ continuously from $1$. Let $C_0(t)$ be the resulting family of $0$-symmetric polytopes, and set $t^* := \sup\{t \ge 1 : \intr(C_0(t)) \cap \Z^d = \{0\}\}$.
+\begin{itemize}[leftmargin=1.5em]
+  \item If $t^* = \infty$ or the constraint $|\langle a_i, x \rangle| \le t^*$ becomes redundant in $C_0(t^*)$, delete the $i$-th facet pair; the number of facet pairs strictly decreases from $N$ to $N-1$, while $\vol(C_0(t^*)) \le 2^d$ still ensures compactness.
+  \item Otherwise $1 < t^* < \infty$ (if $t^* = 1$, there would exist $t_n \downarrow 1$ and $z_n \in \intr(C_0(t_n)) \setminus \{0\}$; by compactness of $C_0(t_1)$ and discreteness of $\Z^d$, a constant subsequence $z \in \Z^d \setminus \{0\}$ would satisfy $|\langle a_i, z \rangle| = 1$ and $|\langle a_j, z \rangle| < 1$ for all $j \neq i$, contradicting $\relint(F_i) \cap \Z^d = \emptyset$). By the same compactness-and-discreteness argument on a sequence $t_n \downarrow t^*$, there exists $z \in \Z^d \setminus \{0\}$ satisfying $|\langle a_i, z \rangle| = t^*$ and $|\langle a_j, z \rangle| < 1$ for all $j \neq i$ (indeed, if $|\langle a_j, z \rangle| = 1$ for some $j \neq i$, then $z \notin \intr(C_0(t_n))$ since the $j$-th inequality remained $|\langle a_j, x \rangle| < 1$). Rescaling $a_i \leftarrow a_i / t^*$ and setting $p_i := \mathrm{sgn}(\langle a_i, z \rangle)\, z$ locks $p_i \in \relint(F_i) \cap \Z^d$.
+\end{itemize}
+Crucially, increasing $t$ from $1$ to $t^* > 1$ strictly preserves \eqref{eq:pinned} for every previously pinned facet $j \neq i$, because $|\langle a_i, p_j \rangle| < 1 < t^*$. Moreover, no previously pinned facet pair $\pm F_j$ can ever become redundant during subsequent pushes: because every later push only relaxes other halfspaces, $p_j$ continues to satisfy $\langle a_j, p_j \rangle = 1$ and $|\langle a_k, p_j \rangle| < 1$ for all $k \neq j$, so for sufficiently small $\delta > 0$ the point $(1+\delta)p_j$ satisfies all constraints $k \neq j$ strictly while violating $\langle a_j, x \rangle \le 1$. Hence after at most $N$ steps, we obtain a compact facet-pinned polytope $C' \supseteq C_0$ whose surviving facet pairs are all irredundant and facet-pinned. Monotonicity of support functions gives $\lambda_1(C_0^*, \Z^d) \le \lambda_1((C')^*, \Z^d)$; letting $\varepsilon \to 0^+$ yields the supremum identity.
+
+For the parity constraints: if $m < d$, then $\ker([a_1,\dots,a_m]^\top) \neq \{0\}$ so $C'$ contains a line and has infinite volume. If $p_i = k q$ with $k \ge 2$ and $q \in \Z^d \setminus \{0\}$, then $|\langle a_r, q \rangle| \le 1/k < 1$ for all $r$, contradicting $\intr(C') \cap \Z^d = \{0\}$. Finally, if $p_i \equiv p_j \pmod 2$ for $i \neq j$, then $m_{ij} := (p_i + p_j)/2 \in \Z^d \setminus \{0\}$ (if $p_i + p_j = 0$ then $p_j = -p_i \in -F_i$, contradicting $i \neq j$), and for every $r \in \{1,\dots,m\}$ at least one of $|\langle a_r, p_i \rangle|, |\langle a_r, p_j \rangle|$ is strictly less than~$1$, so $|\langle a_r, m_{ij} \rangle| < 1$ and $m_{ij} \in \intr(C')$, a contradiction. Thus $m \le 2^d - 1$.
+\end{proof}
+
+As a warm-up demonstrating the power of facet-pinning, we prove Theorem~\ref{thm:beta2} in three lines.
+
+\begin{proof}[Proof of Theorem~\ref{thm:beta2} ($\beta_2 = 4/3$)]
+By Theorem~\ref{thm:pushing}, it suffices to consider compact facet-pinned polygons $C \subset \R^2$ with $m \in \{2, 3\}$ facet pairs. Since $p_1, p_2 \in \Z^2$ have distinct nonzero parities and $\conv(\pm p_1, \pm p_2) \subseteq C$ has area $2|\det(p_1, p_2)| \le 4$, we get $|\det(p_1, p_2)| \le 2$; determinant~$2$ forces $(p_1+p_2)/2 \in \Z^2$, violating distinct parities. Thus $|\det(p_1, p_2)| = 1$, and up to $\GL_2(\Z)$ we have $p_1 = (1,0)$, $p_2 = (0,1)$.
+
+If $m = 2$ (a parallelogram), $a_1 = (1, s_1)$, $a_2 = (s_2, 1)$ with $|s_1|, |s_2| \le 1$. Hollowness at $(1,-1)$ and $(1,1)$ forces $s_1 s_2 \le 0$; WLOG $s_1 \in [0, 1]$ and $s_2 = -r$ with $r \in [0, 1]$, giving $\lambda_1(C^*, \Z^2) \le \min\bigl(\frac{1+s_1}{1+s_1 r}, \frac{1+r}{1+s_1 r}\bigr) \le \frac{1+\sqrt{2}}{2} \approx 1.2071 < 4/3$.
+
+If $m = 3$, Cramer's rule and distinct parities force $p_3 = (1, -1)$ (up to sign flip). Then $a_1 = (1, s_1)$, $a_2 = (s_2, 1)$, $a_3 = (t, t-1)$ with $s_1, s_2, t \in [0, 1]$. Direct linear combinations yield:
+\begin{align*}
+  (1-t)a_1 + s_1 a_3 &= (1 - t + s_1 t,\, 0) &&\implies h_C(e_1) \le \frac{1 - t + s_1}{1 - t + s_1 t}, \\
+  t a_2 + s_2(-a_3) &= (0,\, t + s_2(1-t)) &&\implies h_C(e_2) \le \frac{t + s_2}{t + s_2(1-t)}, \\
+  (1-s_2)a_1 + (1-s_1)a_2 &= (1 - s_1 s_2,\, 1 - s_1 s_2) &&\implies h_C(e_1+e_2) \le \frac{2 - s_1 - s_2}{1 - s_1 s_2}.
+\end{align*}
+Substitute $s_1 = \frac{1}{2} + X$, $s_2 = \frac{1}{2} + Y$, $t = \frac{1}{2} + Z$ with $X, Y, Z \in [-\frac{1}{2}, \frac{1}{2}]$. Since the three denominators are strictly positive on $[0, 1]^3$ (indeed $1-t+s_1 t$, $t+s_2(1-t)$, and $1-s_1 s_2$ vanish only when $(s_1,s_2,t)$ hits a degenerate corner where the numerator also vanishes or the inequality fails), if all three bounds strictly exceeded $4/3$, clearing denominators would give simultaneously
+\[
+  (1 + 4X)(1 - 4Z) > 1, \qquad (1 + 4Y)(1 + 4Z) > 1, \qquad (1 - 4X)(1 - 4Y) > 1.
+\]
+Since $X, Y, Z \in [-\frac{1}{2}, \frac{1}{2}]$, each of the six linear factors $1 \pm 4X, 1 \pm 4Y, 1 \pm 4Z$ lies in $[-1, 3]$. If the two factors of any product $(1 \pm 4U)(1 \pm 4V) > 1$ were both negative, both would lie in $[-1, 0)$, giving a product at most $(-1)(-1) = 1$, a contradiction. Hence all six factors are strictly positive, and multiplying the three strict inequalities yields
+\[
+  (1 - 16X^2)(1 - 16Y^2)(1 - 16Z^2) \;>\; 1,
+\]
+contradicting $0 < 1 - 16U^2 \le 1$ (formalized directly from $0 \le s_1, s_2, t \le 1$ as \texttt{beta2\_\allowbreak exact\_\allowbreak from\_\allowbreak geometric\_\allowbreak params} in Lean~4.36.0). Equality $\beta_2 = 4/3$ is attained at $X = Y = Z = 0$, i.e., $s_1 = s_2 = t = 1/2$.
+\end{proof}
+
+\section{Complete 11-Class \texorpdfstring{$\GL_3(\Z)$}{GL3(Z)} Classification}
+
+Let $C = \{x \in \R^3 : |\langle a_i, x \rangle| \le 1,\; i = 1,\dots,m\}$ ($3 \le m \le 7$) be a compact facet-pinned $0$-symmetric polytope with facet-interior lattice points $p_1, \dots, p_m \in \Z^3$, and let $P := \conv(\pm p_1, \dots, \pm p_m) \subseteq C$. We split into two exhaustive cases according to $\dim(P)$.
+
+\subsection{Subcase A: Coplanar Facet Points (\texorpdfstring{$\dim(P) = 2$}{dim(P) = 2})}
+
+\begin{proposition}[Uniqueness and Boundedness of the Coplanar Class $\mathcal{C}_{11}$]\label{prop:class15}
+If $\dim(P) \le 2$, then $m = 3$ (so $C$ is a parallelepiped) and up to $\GL_3(\Z)$ we have $p_1 = (1,0,0)$, $p_2 = (0,1,0)$, $p_3 = (1,-1,0)$. Moreover, if $\lambda_1(C^*, \Z^3) > \frac{173}{100}$, then after a unimodular shear fixing $p_1, p_2, p_3$ and a possible reflection $e_3 \mapsto -e_3$, the facet normals take the form
+\[
+  a_1 = (1, s_1, z_1), \quad a_2 = (s_2, 1, z_2), \quad a_3 = (t, t-1, z_3),
+\]
+with $s_1, s_2, t \in [0, 1]$, $z_1 \in [0, 2]$, and $z_2, z_3 \in [-2, 2]$.
+\end{proposition}
+
+\begin{proof}
+Since $P$ lies in a $2$-dimensional primitive lattice plane $H \cong \Z^2$ and $(\Z/2\Z)^2 \setminus \{0\}$ has only $3$ elements, Theorem~\ref{thm:pushing} forces $m = 3$. By the planar parity argument from the proof of Theorem~\ref{thm:beta2}, after a $\GL_3(\Z)$ transformation mapping $H$ to $\{x_3 = 0\}$ we obtain $p_1 = (1,0,0)$, $p_2 = (0,1,0)$, $p_3 = (1,-1,0)$, and the constraints $\langle a_i, p_i \rangle = 1$, $|\langle a_i, p_j \rangle| \le 1$ force $a_1 = (1, s_1, z_1)$, $a_2 = (s_2, 1, z_2)$, $a_3 = (t, t-1, z_3)$ with $s_1, s_2, t \in [0, 1]$.
+
+Because $C$ is a parallelepiped ($m=3$), it is affinely equivalent to $[-1, 1]^3$, so $\vol(C)\vol(C^*) = \vol([-1,1]^3)\vol(B_1^3) = 8 \cdot \frac{4}{3} = \frac{32}{3}$ \emph{elementarily} (without invoking \cite{IS2020}). Let $1 = \lambda_1(C) \le \lambda_2(C) \le \lambda_3(C)$ be the successive minima of $C$ with respect to $\Z^3$. Multiplying Minkowski's second theorem $\lambda_1 \lambda_2 \lambda_3 \vol(C) \le 8$ with Minkowski's first theorem $\lambda_1(C^*)^3 \vol(C^*) \le 8$ yields
+\[
+  \lambda_3(C)\,\lambda_1(C^*)^3 \;\le\; \lambda_1(C)\lambda_2(C)\lambda_3(C)\,\lambda_1(C^*)^3 \;\le\; \frac{64}{32/3} \;=\; 6.
+\]
+Hence $\lambda_1(C^*) > B^* := \frac{173}{100}$ implies $\lambda_3(C) < 6 / (B^*)^3 = \frac{6 \cdot 10^6}{173^3} \approx 1.15881$. Let $w = (w_1, w_2, k) \in \Z^3$ with $k \ge 1$ be an independent lattice vector realizing $\lambda_3(C)$ (so $\|w\|_C = \lambda_3(C)$). Then $q := \frac{1}{k} w = (q_1, q_2, 1)$ satisfies $\|q\|_C = \frac{\lambda_3(C)}{k} \le \lambda_3(C)$.
+
+Next, consider the planar hexagon $H_2 := \conv(\pm e_1, \pm e_2, \pm(e_1-e_2)) \subseteq C \cap \{x_3 = 0\}$, which is the unit ball of the norm $\|(\xi, \eta)\|_{H_2} = \max(|\xi|, |\eta|, |\xi + \eta|)$. We claim that every $(q_1, q_2) \in \R^2$ lies within $H_2$-distance at most $2/3$ of some $(n_1, n_2) \in \Z^2$: shifting by $\Z^2$ to $(r_1, r_2) \in [0, 1)^2$, if $r_1 + r_2 \le 1$ then either $r_1 + r_2 \le 2/3$ (giving $\|(r_1, r_2)\|_{H_2} = r_1 + r_2 \le 2/3$), or $r_1 + r_2 > 2/3$ and $r_1 \ge r_2$ (giving $r_1 > 1/3$, so $1 - r_1 < 2/3$, $r_2 \le 1 - r_1 < 2/3$, and $|(r_1 - 1) + r_2| = 1 - r_1 - r_2 < 1/3$, hence $\|(r_1 - 1, r_2)\|_{H_2} \le 2/3$), or symmetrically $\|(r_1, r_2 - 1)\|_{H_2} \le 2/3$; the case $r_1 + r_2 > 1$ follows by $(r_1, r_2) \mapsto (1-r_1, 1-r_2)$.
+
+Applying this covering lemma to $(q_1, q_2)$ produces $(n_1, n_2) \in \Z^2$ such that $v := (n_1, n_2, 1) \in \Z^3$ satisfies
+\[
+  \|v\|_C \;\le\; \|q\|_C + \|(q_1 - n_1, q_2 - n_2, 0)\|_{H_2} \;\le\; \lambda_3(C) + \frac{2}{3} \;<\; \frac{6}{(173/100)^3} + \frac{2}{3} \;=\; \frac{28{,}355{,}434}{15{,}533{,}151} \;<\; 2.
+\]
+Finally, the unimodular shear $U \in \SL_3(\Z)$ mapping $e_1 \mapsto e_1$, $e_2 \mapsto e_2$, $e_3 \mapsto v = (n_1, n_2, 1)$ fixes $p_1, p_2, p_3$ and enforces $|z_i| = |\langle a_i, e_3 \rangle| = \|e_3\|_C \le 2$ for $i=1,2,3$. Flipping $e_3 \mapsto -e_3$ if necessary ensures $z_1 \in [0, 2]$.
+\end{proof}
+
+\subsection{Subcase B: Full-Dimensional Facet Points (\texorpdfstring{$\dim(P) = 3$}{dim(P) = 3})}
+
+When $\dim(P) = 3$, choose a triple $(p_1, p_2, p_3)$ among $\{p_1,\dots,p_m\}$ maximizing $D := |\det(p_1, p_2, p_3)| \ge 1$. Since the octahedron $O := \conv(\pm p_1, \pm p_2, \pm p_3) \subseteq C$ has volume $\frac{4}{3} D \le \vol(C) \le 8$, we immediately have $D \in \{1, 2, 3, 4, 5, 6\}$.
+
+In the basis $(p_1, p_2, p_3)$, the ambient lattice $\Z^3$ corresponds to a finite superlattice $L' \supseteq \Z^3$ of index $[L' : \Z^3] = D$, uniquely determined by the finite subgroup $H := L' / \Z^3 \le (\frac{1}{D}\Z / \Z)^3$ of order $D$. Any nonzero coset $(a/D, b/D, c/D) \in H$ represents a lattice point $z \in \Z^3 \setminus \{0\}$ with minimal $\ell_1$-norm in the basis $(p_1, p_2, p_3)$ equal to
+\[
+  \ell_1(a, b, c) \;=\; \frac{\min(a, D-a) + \min(b, D-b) + \min(c, D-c)}{D}.
+\]
+
+\begin{lemma}[Strict $\ell_1 > 1$ Criterion and 3-Line Elimination of $D=3$]\label{lem:d3}
+In any facet-pinned $0$-symmetric polytope $C \subset \R^3$, every nonzero coset $(a, b, c) \in H \setminus \{0\}$ must satisfy $\ell_1(a, b, c) > 1$ strictly. In particular, $D = 3$ is impossible.
+\end{lemma}
+
+\begin{proof}
+Write the minimal-$\ell_1$ representative of $(a, b, c) \in H \setminus \{0\}$ as $z = \alpha_1 p_1 + \alpha_2 p_2 + \alpha_3 p_3 \in \Z^3 \setminus \{0\}$ with $|\alpha_1| + |\alpha_2| + |\alpha_3| = \ell_1(a, b, c) \le 1$. Note that at least two of $\alpha_1, \alpha_2, \alpha_3$ must be nonzero (if only one is nonzero, primitivity of $p_i$ forces $|\alpha_i| = 1$, giving the zero coset in $H$). For every facet normal $a_k$ ($k = 1,\dots,m$), the facet-pinning condition~\eqref{eq:pinned} implies that at most one of $|\langle a_k, p_1 \rangle|, |\langle a_k, p_2 \rangle|, |\langle a_k, p_3 \rangle|$ equals $1$, while the other two are strictly less than $1$. Since at least two $\alpha_r$ are nonzero,
+\[
+  |\langle a_k, z \rangle| \;\le\; |\alpha_1|\,|\langle a_k, p_1 \rangle| + |\alpha_2|\,|\langle a_k, p_2 \rangle| + |\alpha_3|\,|\langle a_k, p_3 \rangle| \;<\; |\alpha_1| + |\alpha_2| + |\alpha_3| \;\le\; 1
+\]
+for every $k = 1,\dots,m$. Thus $z \in \intr(C) \cap (\Z^3 \setminus \{0\})$, contradicting $\intr(C) \cap \Z^3 = \{0\}$. For $D = 3$, the unique hollow parity-valid orbit is $H = \{(0,0,0), (1,1,1), (2,2,2)\}$, which has $\ell_1(1,1,1) = \frac{1+1+1}{3} = 1$, corresponding explicitly to $z = (0,0,1) = \frac{1}{3}(p_1 + p_2 + p_3) \in \intr(C)$ for $p_1=(1,0,0), p_2=(0,1,0), p_3=(-1,-1,3)$.
+\end{proof}
+
+\begin{theorem}[Complete 11-Class $\GL_3(\Z)$ Classification]\label{thm:classify}
+Every compact facet-pinned $0$-symmetric polytope $C \subset \R^3$ with $\dim(P) = 3$ satisfies $D \in \{1, 2\}$, and its maximal-determinant triple lies in one of exactly \emph{two} $\GL_3(\Z)$ orbits:
+\[
+  \text{\emph{\texttt{D1\_Z3}} } (D=1): \{(1,0,0),(0,1,0),(0,0,1)\}, \qquad
+  \text{\emph{\texttt{D2\_bcc}} } (D=2): \{(1,0,0),(0,1,0),(-1,-1,2)\}.
+\]
+Furthermore, $P = \{p_1, \dots, p_m\}$ belongs to one of \emph{exactly ten} $\GL_3(\Z)$ equivalence classes of rank~$3$ ($\mathcal{C}_1,\dots,\mathcal{C}_{10}$ in Table~\ref{tab:classes}: five with $D=1$ and five with $D=2$), which together with the unique coplanar class $\mathcal{C}_{11}$ form all $11$ exhaustive classes in $\R^3$.
+\end{theorem}
+
+\begin{proof}
+\textbf{Step 1: Elimination of $D \in \{3, 4, 5, 6\}$ and uniqueness of $D \in \{1, 2\}$.}
+By Lemma~\ref{lem:d3}, every nonzero coset $g = (a,b,c) \in H \le (\Z/D\Z)^3$ must satisfy $\ell_1(g) > 1$ strictly.
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item $D = 1$: $H = \{0\}$ uniquely, yielding \texttt{D1\_Z3}.
+  \item $D = 2$: every nonzero element of $(\Z/2\Z)^3$ has $\ell_1 \in \{\frac{1}{2}, 1, \frac{3}{2}\}$; only $(1,1,1)$ satisfies $\ell_1 > 1$, so $H = \{(0,0,0),(1,1,1)\}$ uniquely, yielding \texttt{D2\_bcc}.
+  \item $D = 3$: every $(a,b,c) \in (\Z/3\Z)^3$ has $\min(a,3-a) \le 1$, so $\ell_1 \le \frac{1+1+1}{3} = 1$, impossible.
+  \item $D = 4$: any subgroup $H$ of order~$4$ contains an element $g$ of order~$2$, which lies in $\{0,2\}^3 \setminus \{0\}$; $\ell_1(g) > 1$ forces $g = (2,2,2)$. Pick $h \in H \setminus \{0, g\}$. If $2h = 0$, then $h \in \{0,2\}^3 \setminus \{0, (2,2,2)\}$ has $\ell_1(h) \le 1$; if $2h = (2,2,2)$, then every coordinate of $h$ lies in $\{1,3\}$, giving $\ell_1(h) = \frac{1+1+1}{4} = \frac{3}{4} < 1$, impossible.
+  \item $D = 5$: $H = \langle g \rangle$ is cyclic of order~$5$. In each of the $r \le 3$ nonzero coordinates of $g$, the residues $kg_i \pmod 5$ for $k = 1,2,3,4$ permute $\{1,2,3,4\}$, whose $\min(x, 5-x)$ values sum to $1+2+2+1 = 6$. Thus $\sum_{k=1}^4 \ell_1(kg) = \frac{6r}{5} \le \frac{18}{5} < 4$, so some $kg \in H \setminus \{0\}$ has $\ell_1(kg) < 1$, impossible.
+  \item $D = 6$: by Cauchy's theorem, $H$ contains an element $g$ of order~$3$, whose coordinates lie in $\{0,2,4\}$ and satisfy $\min(a,6-a) \le 2$, giving $\ell_1(g) \le \frac{2+2+2}{6} = 1$, impossible.
+\end{itemize}
+
+\textbf{Step 2: Exact classification of the five \texttt{D1\_Z3} classes ($\mathcal{C}_1, \mathcal{C}_3, \mathcal{C}_4, \mathcal{C}_6, \mathcal{C}_8$).}
+Here $p_1 = e_1, p_2 = e_2, p_3 = e_3$ and $\max|\det| = 1$. By Cramer's rule, every additional point $q$ lies in $\{-1,0,1\}^3$ with at least two nonzero coordinates (four remaining parity classes): up to sign, six two-coordinate vectors $(1,\pm 1,0), (1,0,\pm 1), (0,1,\pm 1)$ and four three-coordinate vectors $(1,\pm 1,\pm 1)$.
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]\sloppy
+  \item $m = 3$: unique class $\mathcal{C}_1 = \{e_1, e_2, e_3\}$.
+  \item $m = 4$: the signed-permutation group $B_3$ acts transitively on the four $3$-coordinate vectors (giving $\mathcal{C}_3$ with $p_4=(1,-1,-1)$) and on the six $2$-coordinate vectors (giving $\mathcal{C}_4$ with $p_4=(1,-1,0)$).
+  \item $m = 5$: if a $3$-coordinate vector is present, WLOG $p_4 = (1,-1,-1)$. The determinant condition $|\det(e_i, q, p_4)| \le 1$ eliminates $(1,1,0)$, $(1,0,1)$, and $(0,1,-1)$ (each yields $|\det| = 2$), leaving $(1,-1,0)$, $(1,0,-1)$, and $(0,1,1)$. The stabilizer of $\{\pm e_1, \pm e_2, \pm e_3, \pm(1,-1,-1)\}$ in $B_3$ is $S_3$ (generated by $e_2 \leftrightarrow e_3$ and $(e_1,e_2,e_3) \mapsto (-e_2,-e_1,e_3)$), acting transitively on $\{\pm(1,-1,0),\allowbreak \pm(1,0,-1),\allowbreak \pm(0,1,1)\}$, giving a unique class $\mathcal{C}_6$. If instead two $2$-coordinate vectors are present, by $B_3$ we may assume $P = \{e_1, e_2, e_3,\allowbreak (1,-1,0),\allowbreak (1,0,-1)\}$; the unimodular involution $S(x_1,x_2,x_3) = (x_1, -x_1-x_2, x_3)$ in $\GL_3(\Z)$ maps $P$ bijectively onto $\{(1,-1,0), -e_2, e_3, e_1,\allowbreak (1,-1,-1)\} = \pm\mathcal{C}_6$.
+  \item $m = 6$: with $p_4 = (1,-1,-1)$, choosing any two of the three compatible $2$-coordinate vectors yields a single $S_3$-orbit $\mathcal{C}_8$ (extra points $(1,0,-1)$, $(1,-1,0)$, $(1,-1,-1)$). Without a $3$-coordinate vector, $B_3$-symmetry fixes $p_4=(1,-1,0)$ and $p_5=(1,0,-1)$, and $|\det(p_4,p_5,(0,1,\pm 1))| \le 1$ uniquely forces $p_6 = (0,1,-1)$ (since $\det((1,-1,0),\allowbreak (1,0,-1),\allowbreak (0,1,1)) = 2$). The unimodular map $W(x_1,x_2,x_3) = (x_1+x_2, -x_2, -x_1-x_2-x_3)$ in $\SL_3(\Z)$ maps $\{e_1, e_2, e_3,\allowbreak (1,-1,0),\allowbreak (1,0,-1),\allowbreak (0,1,-1)\}$ bijectively onto $\{(1,0,-1),\allowbreak (1,-1,-1),\allowbreak -e_3, e_2, e_1,\allowbreak (1,-1,0)\} = \pm\mathcal{C}_8$.
+  \item $m = 7$: filling all four remaining parity classes requires a $3$-coordinate vector (WLOG $(1,-1,-1)$), which uniquely forces the other three to be $(1,-1,0)$, $(1,0,-1)$, and $(0,1,1)$; however, $\det((1,-1,0),\allowbreak (1,0,-1),\allowbreak (0,1,1)) = 2 > 1$ (verified in Lean~4 as \texttt{d1\_\allowbreak no\_\allowbreak m7\_\allowbreak det2\_\allowbreak obstruction}), so no $m = 7$ class exists with $D = 1$.
+\end{itemize}
+
+\textbf{Step 3: Exact classification of the five \texttt{D2\_bcc} classes ($\mathcal{C}_2, \mathcal{C}_5, \mathcal{C}_7, \mathcal{C}_9, \mathcal{C}_{10}$).}
+Here $p_1=(1,0,0)$, $p_2=(0,1,0)$, $p_3=(-1,-1,2)$ already occupy all three nonzero parities $(1,0,0), (0,1,0), (1,1,0)$ with even third coordinate. Any additional point $q = (a,b,c) = x_1 p_1 + x_2 p_2 + x_3 p_3$ must therefore have $c$ odd, and Cramer's rule $|x_3| = |c/2| \le 1$ forces $|c| = 1$. Replacing $q$ by $-q$ if needed, set $c = -1$; then $|x_1| = |a - \frac{1}{2}| \le 1$ and $|x_2| = |b - \frac{1}{2}| \le 1$ immediately restrict $a, b \in \{0, 1\}$, leaving \emph{at most four} candidate vectors (one per remaining parity class):
+\[
+  q_1 = (0,0,1), \qquad q_2 = (0,1,-1), \qquad q_3 = (1,0,-1), \qquad q_4 = (1,1,-1).
+\]
+The three explicit unimodular matrices (formally verified in Lean~4 as \texttt{d2\_\allowbreak bcc\_\allowbreak s4\_\allowbreak transitivity\_\allowbreak generators})
+\[
+  M_A = \begin{pmatrix}0&1&0\\1&0&0\\0&0&1\end{pmatrix}, \qquad
+  M_B = \begin{pmatrix}1&0&0\\0&-1&-1\\0&0&1\end{pmatrix}, \qquad
+  M_C = \begin{pmatrix}1&-1&0\\0&-1&0\\0&2&1\end{pmatrix} \in \GL_3(\Z)
+\]
+all preserve $\{\pm p_1, \pm p_2, \pm p_3\}$ and act on $\{\pm q_1, \pm q_2, \pm q_3, \pm q_4\}$ as the permutations $(2\,3)$, $(1\,2)(3\,4)$, and $(2\,4)$ respectively, which generate the full symmetric group $S_4$. Consequently, all $\binom{4}{k}$ subsets of size $k \in \{0,1,2,3,4\}$ are $\GL_3(\Z)$-equivalent, yielding \emph{exactly one} class for each $m \in \{3, 4, 5, 6, 7\}$ ($\mathcal{C}_2, \mathcal{C}_5, \mathcal{C}_7, \mathcal{C}_9, \mathcal{C}_{10}$).
+
+Finally, our independent Python script \texttt{verify\_zero\_float.py} (Checks~1--2) cross-checks both all $178$ subgroups for $D \in \{1,\dots,6\}$ and the exhaustive Cramer-box enumeration in exact $\Q$, confirming that every one of the $10$ rank-$3$ classes has nonempty strict normal polygons $Q_i(P)$ and no interior nonzero lattice points, and that no other rank-$3$ class exists. (In the companion code, the internal class indices $0,1,3,4,5,8,9,11,12,14,15$ skip the five indices $2,6,7,10,13$ corresponding to the hollow-octahedron $D=3$ candidates eliminated by Lemma~\ref{lem:d3}; Table~\ref{tab:classes} lists both consecutive labels $\mathcal{C}_1,\dots,\mathcal{C}_{11}$ and internal script IDs.)
+\end{proof}
+
+\begin{table}[ht]
+\centering
+\caption{Complete $\GL_3(\Z)$ classification of all $11$ facet-pinned $0$-symmetric polytope classes $\mathcal{C}_1,\dots,\mathcal{C}_{11}$ in $\R^3$, their internal script IDs, symmetry reductions, and empirical maxima of $\beta(C)$.}
+\label{tab:classes}
+\smallskip
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}crlcclcc@{}}
+\toprule
+Class & Code ID & Base & $m$ & $2m$ & Extra facet points $p_4,\dots,p_m$ & Sym. & Empirical $\max \beta$ \\
+\midrule
+$\mathcal{C}_1$    & 0  & \texttt{D1\_Z3}  & 3 & 6  & (none; cube/parallelepiped) & $8\times$ ($B_3$) & $\phi \approx 1.61803$ \\
+$\mathcal{C}_2$    & 1  & \texttt{D2\_bcc} & 3 & 6  & (none; BCC parallelepiped) & $1\times$ & $1.00000$ \\
+$\mathcal{C}_3$    & 3  & \texttt{D1\_Z3}  & 4 & 8  & $(1,-1,-1)$ & $6\times$ ($S_3$) & $1.65088$ \\
+$\mathcal{C}_4$    & 4  & \texttt{D1\_Z3}  & 4 & 8  & $(1,-1,0)$ & $4\times$ & $1.64061$ \\
+$\mathcal{C}_5$    & 5  & \texttt{D2\_bcc} & 4 & 8  & $(1,1,-1)$ & $2\times$ & $1.65095$ \\
+$\mathcal{C}_6$    & 8  & \texttt{D1\_Z3}  & 5 & 10 & $(1,-1,0), (1,-1,-1)$ & $8\times$ ($D_4$) & $1.63836$ \\
+$\mathcal{C}_7$    & 9  & \texttt{D2\_bcc} & 5 & 10 & $(1,0,-1), (1,1,-1)$ & $1\times$ & $1.61181$ \\
+$\mathcal{C}_8$    & 11 & \texttt{D1\_Z3}  & 6 & 12 & $(1,0,-1), (1,-1,0), (1,-1,-1)$ & $4\times$ & $1.64005$ \\
+$\mathcal{C}_9$    & 12 & \texttt{D2\_bcc} & 6 & 12 & $(0,1,-1), (1,0,-1), (1,1,-1)$ & $2\times$ & $1.63454$ \\
+$\mathcal{C}_{10}$ & 14 & \texttt{D2\_bcc} & 7 & 14 & $(0,0,1), (0,1,-1), (1,0,-1), (1,1,-1)$ & $8\times$ ($D_4$) & $1.58646$ \\
+$\mathcal{C}_{11}$ & 15 & \texttt{COPL\_3} & 3 & 6  & Coplanar $(1,0,0),(0,1,0),(1,-1,0)$, $|z_i|\le 2$ & $2\times$ & $\phi \approx 1.61803$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Exact Multilinear Vertex-Attainment and Zero-Float \texorpdfstring{\texttt{\_\_int128}}{int128} Certification}
+
+For a fixed class $P = \{p_1, \dots, p_m\}$, each facet normal $a_i$ lies in the bounded convex $2$-dimensional polygon $Q_i(P) = \{a \in \R^3 : \langle a, p_i \rangle = 1,\; |\langle a, p_j \rangle| \le 1\ \forall j \neq i\}$, whose vertices all have exact integer or half-integer coordinates. To prove $\beta(C) \le B^* := P_B / Q_B = 173/100$ over the entire continuous product $\prod_{i=1}^m Q_i(P)$ without floating-point arithmetic or interval-arithmetic overestimation, we rely on the following exact multilinear theorem.
+
+\begin{theorem}[Exact Multilinear Vertex-Attainment Theorem]\label{thm:vertex}
+Let $B_1, B_2, B_3 \subset \R^3$ be compact convex polygons with finite vertex sets $V_1, V_2, V_3$, and let $u \in \Z^3 \setminus \{0\}$ and $B^* = P_B / Q_B > 0$. Suppose that:
+\begin{enumerate}[label=(\roman*),leftmargin=2em]
+  \item $\det(v_1, v_2, v_3)$ has constant strict sign (say $> 0$) across all vertex triples $(v_1, v_2, v_3) \in V_1 \times V_2 \times V_3$; and
+  \item at every vertex triple $(v_1, v_2, v_3) \in V_1 \times V_2 \times V_3$,
+  \[
+    h_{C_3(v_1, v_2, v_3)}(u) \;=\; \frac{|\det(u, v_2, v_3)| + |\det(v_1, u, v_3)| + |\det(v_1, v_2, u)|}{\det(v_1, v_2, v_3)} \;\le\; \frac{P_B}{Q_B}.
+  \]
+\end{enumerate}
+Then for \emph{every} $(a_1, a_2, a_3) \in B_1 \times B_2 \times B_3$, we have $\det(a_1, a_2, a_3) > 0$ and $h_{C_3(a_1, a_2, a_3)}(u) \le P_B / Q_B$. In particular, for any $C = \bigcap_{r=1}^m \{|\langle a_r, x \rangle| \le 1\}$ with $a_r \in B_r$, we have $\lambda_1(C^*, \Z^3) \le h_C(u) \le h_{C_3}(u) \le P_B / Q_B$.
+\end{theorem}
+
+\begin{proof}
+The case $\det < 0$ reduces to $\det > 0$ upon replacing $a_1$ by $-a_1$ (which leaves $C_3$ unchanged). By Carath\'eodory's theorem / linear programming duality (formalized as \texttt{cramer\_3d\_exact} and \texttt{lp\_duality\_3facet} in Lean~4), for any invertible triple $(a_1, a_2, a_3)$ with $\det(a_1, a_2, a_3) > 0$,
+\[
+  \theta_1 a_1 + \theta_2 a_2 + \theta_3 a_3 = u, \qquad \theta_1 = \frac{\det(u, a_2, a_3)}{\det(a_1, a_2, a_3)},\quad \theta_2 = \frac{\det(a_1, u, a_3)}{\det(a_1, a_2, a_3)},\quad \theta_3 = \frac{\det(a_1, a_2, u)}{\det(a_1, a_2, a_3)},
+\]
+so every $x \in C \subseteq C_3(a_1,a_2,a_3)$ satisfies $|\langle u, x \rangle| \le |\theta_1| + |\theta_2| + |\theta_3| = h_{C_3}(u)$.
+
+Since $\det(a_1, a_2, a_3)$ is trilinear in $(a_1, a_2, a_3)$, its minimum over $B_1 \times B_2 \times B_3$ is attained at $V_1 \times V_2 \times V_3$, so condition~(i) implies $\det(a_1, a_2, a_3) > 0$ everywhere on $B_1 \times B_2 \times B_3$. Now observe that $h_{C_3}(u) \le P_B/Q_B$ holds if and only if for all $8$ sign choices $\varepsilon = (\varepsilon_1, \varepsilon_2, \varepsilon_3) \in \{\pm 1\}^3$,
+\[
+  F_{u,\varepsilon}(a_1, a_2, a_3) \;:=\; Q_B\bigl(\varepsilon_1 \det(u, a_2, a_3) + \varepsilon_2 \det(a_1, u, a_3) + \varepsilon_3 \det(a_1, a_2, u)\bigr) - P_B \det(a_1, a_2, a_3) \;\le\; 0.
+\]
+For each fixed $\varepsilon \in \{\pm 1\}^3$, $F_{u,\varepsilon}$ is affine in $a_1$, affine in $a_2$, and affine in $a_3$ separately. Hence its maximum over the product of convex polygons $B_1 \times B_2 \times B_3$ is attained at a corner $(v_1, v_2, v_3) \in V_1 \times V_2 \times V_3$. By condition~(ii), $F_{u,\varepsilon}(v_1, v_2, v_3) \le 0$ for all $\varepsilon \in \{\pm 1\}^3$ and all corners, whence $F_{u,\varepsilon}(a_1, a_2, a_3) \le 0$ for all $\varepsilon$ and all $(a_1, a_2, a_3) \in B_1 \times B_2 \times B_3$.
+\end{proof}
+
+\subsection{Exact Integer Implementation, Dyadic Cover Invariant, and Four Pruning Rules}
+
+In our C++17 certifier \texttt{certify\_exact\_int128.cpp} ($791$ lines, zero \texttt{float} or \texttt{double} types anywhere in the source), every polygon vertex is represented in exact reduced rational coordinates $(u_k, v_k) \in \Q^2$ and lifted via exact affine facet frames to a homogeneous integer $4$-tuple $v_i = (x_i, y_i, z_i; D_i) \in \Z^3 \times \Z_{>0}$ representing $(x_i/D_i, y_i/D_i, z_i/D_i)$. Every vertex is runtime-asserted to satisfy $|x_i|, |y_i|, |z_i|, D_i \le 2^{28}$, guaranteeing that all $3\times 3$ integer determinants ($|\Delta| \le 6\cdot 2^{84} < 2^{87}$) and products with $P_B^3 = 173^3 < 2^{23}$ fit inside signed $128$-bit integers (\texttt{\_\_int128}, max $2^{127}-1$) with at least $17$ bits of headroom and zero possibility of overflow.
+
+Each node $B = B_0 \times \dots \times B_{m-1}$ is certified and pruned if \emph{any} of four exact integer rules succeeds:
+\begin{enumerate}[label=\textbf{Rule \Alph*.},leftmargin=4.2em]
+  \item[\textbf{Rule V ($m=3$ primal volume):}] If $|\Delta(v_0,v_1,v_2)| < D_0 D_1 D_2$ at every corner triple, then $|\det(a_0,a_1,a_2)| < 1$ everywhere on $B$, so $\vol(C) = 8/|\det| > 8$, violating Minkowski's first theorem ($\intr(C)\cap\Z^3 \neq \{0\}$).
+  \item[\textbf{Rule P ($m=3$ polar volume):}] If $\Delta(v_0,v_1,v_2)$ has constant strict sign and $|\Delta|\cdot P_B^3 > 6 Q_B^3 D_0 D_1 D_2$ at every corner triple, then $\vol(C^*) = \frac{4}{3}|\det| > 8/(B^*)^3$ everywhere on $B$, so $\lambda_1(C^*, \Z^3) < B^*$ by Minkowski's first theorem on $C^*$.
+  \item[\textbf{Rule H (hollowness refutation):}] If there exists $z \in \Z^3 \setminus \{0\}$ such that $|x_i z_1 + y_i z_2 + z_i z_3| < D_i$ at every vertex $v_i$ of every $B_i$ ($i = 0,\dots,m-1$), then $|\langle a_i, z \rangle| < 1$ everywhere on $B$ by linearity, so $z \in \intr(C) \cap (\Z^3 \setminus \{0\})$.
+  \item[\textbf{Rule U (3-facet corner witness):}] If there exist a triple $(i, j, k)$ and $u \in \Z^3 \setminus \{0\}$ such that $\Delta(v_i,v_j,v_k)$ has constant strict sign and
+  \[
+    Q_B\bigl(D_i|\Delta(u, v_j, v_k)| + D_j|\Delta(v_i, u, v_k)| + D_k|\Delta(v_i, v_j, u)|\bigr) \;\le\; P_B\,|\Delta(v_i, v_j, v_k)|
+  \]
+  at every corner triple $(v_i, v_j, v_k)$ of $B_i \times B_j \times B_k$, then $\lambda_1(C^*, \Z^3) \le P_B / Q_B$ everywhere on $B$ by Theorem~\ref{thm:vertex}.
+\end{enumerate}
+
+Whenever a node is not pruned, we choose one polygon $B_f$ and one coordinate axis ($u$ or $v$) with span $[l, r]$ and pick the simplest dyadic rational $m = k/2^p \in [l + \frac{r-l}{4},\, r - \frac{r-l}{4}]$ strictly inside $(l, r)$, splitting $B_f$ via exact rational Sutherland--Hodgman clipping into $B_f^- = B_f \cap \{u \le m\}$ and $B_f^+ = B_f \cap \{u \ge m\}$ (asserting both have $\ge 3$ vertices). Because $B_f = B_f^- \cup B_f^+$ identically and the dyadic cuts keep vertex denominators bounded by $3 \cdot 2^{18} < 10^6$, the branch-and-bound tree yields a finite exact partition of the fundamental domain of $\prod_{i=0}^{m-1} Q_i(P)$ into certified leaves.
+
+Table~\ref{tab:int128} and Figure~\ref{fig:audit} record the complete canonical zero-float \texttt{\_\_int128} certification run on OVH Limburgo (AMD Ryzen~7 5800X, 16 threads): all $11/11$ classes terminate cleanly with $0$ failures and $0$ overflows in $402.98\,\mathrm{s}$ ($6\,\mathrm{min}\ 43\,\mathrm{s}$), proving Theorem~\ref{thm:beta3}.
+
+\begin{table}[ht]
+\centering
+\caption{Complete canonical zero-float \texttt{\_\_int128} certification log for $B^* = 173/100$ across all $11$ exhaustive $\GL_3(\Z)$ classes $\mathcal{C}_1,\dots,\mathcal{C}_{11}$ ($0$ failures, $0$ overflows, $0$ floating-point operations).}
+\label{tab:int128}
+\smallskip
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}clrrrrrrrrr@{}}
+\toprule
+Class & Base & $m$ & Total nodes & Rule~V & Rule~P & Rule~H & Rule~U & Fails & Max $d$ & Time (s) \\
+\midrule
+$\mathcal{C}_1$    & \texttt{D1\_Z3}  & 3 & $73{,}889$    & $4{,}688$  & $461$   & $11{,}819$  & $19{,}977$    & 0 & 29 & $0.424$ \\
+$\mathcal{C}_2$    & \texttt{D2\_bcc} & 3 & $63{,}219$    & $5{,}956$  & $62$    & $11{,}810$  & $13{,}782$    & 0 & 30 & $0.391$ \\
+$\mathcal{C}_3$    & \texttt{D1\_Z3}  & 4 & $612{,}971$   & $0$        & $0$     & $82{,}932$  & $223{,}554$   & 0 & 40 & $4.022$ \\
+$\mathcal{C}_4$    & \texttt{D1\_Z3}  & 4 & $1{,}358{,}953$ & $0$      & $0$     & $212{,}539$ & $466{,}938$   & 0 & 45 & $10.040$ \\
+$\mathcal{C}_5$    & \texttt{D2\_bcc} & 4 & $400{,}661$   & $0$        & $0$     & $73{,}456$  & $126{,}875$   & 0 & 45 & $2.886$ \\
+$\mathcal{C}_6$    & \texttt{D1\_Z3}  & 5 & $2{,}458{,}703$ & $0$      & $0$     & $212{,}130$ & $1{,}017{,}222$ & 0 & 46 & $26.793$ \\
+$\mathcal{C}_7$    & \texttt{D2\_bcc} & 5 & $4{,}147{,}007$ & $0$      & $0$     & $470{,}887$ & $1{,}602{,}617$ & 0 & 50 & $48.581$ \\
+$\mathcal{C}_8$    & \texttt{D1\_Z3}  & 6 & $5{,}092{,}021$ & $0$      & $0$     & $98{,}307$  & $2{,}447{,}704$ & 0 & 48 & $87.182$ \\
+$\mathcal{C}_9$    & \texttt{D2\_bcc} & 6 & $6{,}675{,}437$ & $0$      & $0$     & $352{,}498$ & $2{,}985{,}221$ & 0 & 51 & $108.896$ \\
+$\mathcal{C}_{10}$ & \texttt{D2\_bcc} & 7 & $4{,}001{,}953$ & $0$      & $0$     & $0$         & $2{,}000{,}977$ & 0 & 51 & $110.761$ \\
+$\mathcal{C}_{11}$ & \texttt{COPL\_3} & 3 & $778{,}199$   & $46{,}332$ & $3{,}035$ & $132{,}679$ & $207{,}054$ & 0 & 35 & $3.081$ \\
+\midrule
+\multicolumn{3}{@{}l}{\textbf{Total (11 / 11 classes)}} & $\mathbf{25{,}663{,}013}$ & $\mathbf{56{,}976}$ & $\mathbf{3{,}558}$ & $\mathbf{1{,}659{,}057}$ & $\mathbf{11{,}111{,}921}$ & $\mathbf{0}$ & $\mathbf{51}$ & $\mathbf{402.977}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.98\textwidth]{fig2_int128_audit.pdf}
+\caption{(a) Breakdown of all $12{,}831{,}512$ certified leaf boxes in \texttt{certify\_exact\_int128.cpp} by pruning rule across the $11$ exhaustive classes. (b) Wall-clock certification times (total $403.0\,\mathrm{s}$ on 16 threads).}
+\label{fig:audit}
+\end{figure}
+
+\section{Proof of Theorem~\ref{thm:flt3} and Exact 3D Lower Bounds}\label{sec:lower}
+
+\subsection{One-Line Deduction of \texorpdfstring{$\Flt(3) < 3.885$}{Flt(3) < 3.885}}
+
+\begin{proof}[Proof of Theorem~\ref{thm:flt3}]
+Let $K \subset \R^3$ be any hollow compact convex body, let $\mu_1(K) = w(K)^{-1}$ be its first covering minimum, and set $C := K - K$. By Lemma~5.1, eq.~(14) of Averkov--Codenotti--Macchia--Santos~\cite{ACMS2021} (which combines Kannan--Lov\'asz covering-minima subadditivity with Hurkens's planar flatness constant $\Flt(2) = 1 + 2/\sqrt{3}$ \cite{Hurkens1990} and uses \emph{no} Mahler volume product),
+\[
+  1 \;\le\; \Bigl(1 + \frac{2}{\sqrt{3}}\Bigr)\mu_1(K) + \lambda_1(K - K, \Z^3).
+\]
+For every $u \in \Z^3 \setminus \{0\}$, the support function of $C = K - K$ satisfies
+\[
+  h_C(u) \;=\; \max_{x \in K - K} \langle u, x \rangle \;=\; \max_{y \in K} \langle u, y \rangle - \min_{z \in K} \langle u, z \rangle \;=\; w_u(K),
+\]
+and therefore $\lambda_1(C^*, \Z^3) = \min_{u \in \Z^3 \setminus \{0\}} w_u(K) = w(K) = \mu_1(K)^{-1}$. Applying Theorem~\ref{thm:beta3} to the origin-symmetric body $C = K - K$ gives
+\[
+  \lambda_1(K - K, \Z^3) \;\le\; \frac{\beta_3}{\lambda_1((K-K)^*, \Z^3)} \;\le\; \frac{173}{100}\,\mu_1(K).
+\]
+Substituting into the ACMS inequality yields
+\[
+  1 \;\le\; \Bigl(1 + \frac{2}{\sqrt{3}} + \frac{173}{100}\Bigr)\mu_1(K) \quad\Longrightarrow\quad w(K) \;\le\; 1 + \frac{2}{\sqrt{3}} + \frac{173}{100}.
+\]
+Finally, $4 \cdot 1000^2 = 4{,}000{,}000 < 4{,}002{,}075 = 3 \cdot (3885 - 2730)^2$, proving $1 + \frac{2}{\sqrt{3}} + \frac{173}{100} < \frac{3885}{1000} < \frac{389}{100}$.
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:lower}: Exact Golden Cube and Rational 4-Facet Witnesses}
+
+\begin{proof}[Proof of Theorem~\ref{thm:lower}(a)]
+Work in $\Q(\sqrt{5})$ with $\phi = \frac{1+\sqrt{5}}{2}$, $\phi^{-1} = \phi - 1$, $\phi^{-2} = 2 - \phi$, $\phi^{-3} = 2\phi - 3$. Direct expansion gives $\det(A_\phi) = 1 + \phi^{-3} = 2\phi - 2 = 2/\phi$, hence $\vol(C_\phi) = 8/\det(A_\phi) = 4\phi$, and
+\[
+  A_\phi^{-1} \;=\; \frac{\phi}{2} \begin{pmatrix} 1 & \phi^{-1} & \phi^{-2} \\ -\phi^{-2} & 1 & \phi^{-1} \\ -\phi^{-1} & -\phi^{-2} & 1 \end{pmatrix}.
+\]
+Each row of $A_\phi^{-1}$ has $\ell_1$-norm $\frac{\phi}{2}(1 + \phi^{-1} + \phi^{-2}) = \frac{\phi}{2} \cdot 2 = \phi < 2$, so $C_\phi = A_\phi^{-1}[-1,1]^3 \subset (-2, 2)^3$. Thus every nonzero lattice point in $\intr(C_\phi)$ must lie in $\{-1,0,1\}^3 \setminus \{0\}$; exact evaluation in $\Q(\sqrt{5})$ verifies $\|A_\phi z\|_\infty \ge 1$ on all $26$ vectors (implemented in \texttt{verify\_zero\_float.py}). For the dual minimum, $\|u\|_\infty = \|A_\phi^\top (A_\phi^{-\top} u)\|_\infty \le (1 + \phi^{-1}) \|A_\phi^{-\top} u\|_1 = \phi \|A_\phi^{-\top} u\|_1$, so any $u \in \Z^3 \setminus \{0\}$ with $h_{C_\phi}(u) = \|A_\phi^{-\top} u\|_1 \le \phi$ must satisfy $\|u\|_\infty \le \phi^2 = \phi + 1 < 3$, i.e., $u \in \{-2,-1,0,1,2\}^3 \setminus \{0\}$. Exact evaluation over all $124$ nonzero vectors in $\{-2,\dots,2\}^3$ confirms $\|A_\phi^{-\top} u\|_1 \ge \phi$ with exact equality on the $12$ vectors $\pm e_1, \pm e_2, \pm e_3, \pm(e_1-e_2), \pm(e_2-e_3), \pm(e_1+e_3)$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:lower}(b)]
+Consider the Class~$\mathcal{C}_3$ $4$-facet polytope $C_4 = \{x \in \R^3 : \|A_4 x\|_\infty \le 1\}$ defined by the exact rational matrix
+\[
+  A_4 \;=\; \frac{1}{10000}\begin{pmatrix}
+    10000 &  4246 &   -42 \\
+     3352 & 10000 & -3312 \\
+     5785 & -4215 & 10000 \\
+        0 & -4237 & -5763
+  \end{pmatrix}.
+\]
+Exact rational vertex enumeration over all $\binom{4}{3} = 4$ triples yields all $12$ vertices of $C_4$, whose coordinates lie strictly inside $[-2, 2]^3$. Exhaustive exact-$\Q$ evaluation over $[-2, 2]^3 \setminus \{0\}$ confirms $\|A_4 z\|_\infty \ge 1$ for every nonzero lattice point, so $\intr(C_4) \cap \Z^3 = \{0\}$. Since every entry of $A_4$ has absolute value at most $1$, we have $\pm e_1, \pm e_2, \pm e_3 \in C_4$, hence $h_{C_4}(u) \ge \|u\|_\infty$; therefore any $u \in \Z^3 \setminus \{0\}$ with $h_{C_4}(u) < 2$ satisfies $u \in \{-1,0,1\}^3 \setminus \{0\}$. Exact rational evaluation over all $26$ vectors yields
+\[
+  \lambda_1(C_4^*, \Z^3) \;=\; \min_{u \in \{-1,0,1\}^3 \setminus \{0\}} \max_{v \in \mathrm{vert}(C_4)} |\langle u, v \rangle| \;=\; \frac{10{,}902{,}518{,}750}{6{,}604{,}276{,}151} \;=\; 1.65082721\ldots > 1.65082. \qedhere
+\]
+\end{proof}
+
+\section{Formal Verification in Lean~4.36.0 and Verification Boundary}
+
+To maximize transparency and reproducibility, we partition the machine verification cleanly across four independent layers (all released under the MIT license in our companion repository):
+\begin{enumerate}[label=\textbf{Layer \arabic*.},leftmargin=4.2em]\sloppy
+  \item \textbf{Standalone \texttt{Init}-only Lean~4.36.0 kernel (\texttt{Flt3Beta3}):} Compiles with \texttt{-DwarningAsError=true} ($10/10$ Lake jobs, zero external dependencies, \texttt{0 sorryAx}, \texttt{0 Lean.ofReduceBool}). Formally proves all $16$ core algebraic theorems: Cramer's 3D identity, 3-facet LP support duality, the Exact Multilinear Vertex-Attainment Theorem (\texttt{certFuncHom\_\allowbreak vertex\_\allowbreak attainment}) directly matching the homogeneous \texttt{\_\_int128} formula of the C++ certifier, Minkowski's parity midpoint lemma, the 3-line elimination of $D=3$, the exact geometric Book proof of $\beta_2 = 4/3$ (\texttt{beta2\_exact\_from\_geometric\_params}), dyadic split covering, the \texttt{D1\_Z3} $m=7$ determinant-$2$ obstructions, the \texttt{D2\_bcc} $S_4$-transitivity generators, exact Theorem~\ref{thm:flt3} and Class~$\mathcal{C}_{11}$ integer inequalities, the golden ring $\Z[\phi]$ identities for $A_\phi$, and unimodularity of symmetry generators (Table~\ref{tab:lean}).
+  \item \textbf{AST-audited pure-stdlib zero-float Python verifier (\texttt{verify\_zero\_float.py}):} Self-audits its own AST (\texttt{0} float literals, stdlib-only imports) and audits the C++ certifier (\texttt{0} \texttt{float}/\texttt{double} tokens in $791$ lines). Exhaustively cross-checks in exact \texttt{Fraction} and $\Q(\sqrt{5})$ arithmetic: all $178$ subgroups for $D=1..6$, the exact $10$ rank-3 $\GL_3(\Z)$ classes, pairwise interior-disjoint polygonal tilings of $Q_{f_0}(P)$ for every symmetry reduction, the exact 2D $(1\pm 4X)$ identity, and both lower bounds of Theorem~\ref{thm:lower}.
+  \item \textbf{Zero-float exact-integer C++17 certifier} (\texttt{certify\_exact\_int128.cpp}): Compiled with \texttt{-Wall -Wextra -Werror} and verified to contain zero floating-point types. Exhaustively partitions and certifies all $11/11$ classes at $B^* = 173/100$ in $403.0\,\mathrm{s}$ ($12{,}831{,}512$ certified leaves, $0$ failures, runtime bit-width assertions preventing any \texttt{\_\_int128} overflow), and includes a deterministic single-threaded proof-tree export mode.
+  \item \textbf{Independent zero-float Python proof-tree replay (\texttt{replay\_cert.py}):} A standalone $197$-line AST-audited pure-stdlib Python verifier (using only \texttt{fractions.Fraction}, sharing zero code with C++) that parses an exported proof tree from the root fundamental domain, replays every exact rational Sutherland--Hodgman split and every Rule~V, P, H, and~U leaf witness, and asserts exact tree closure at EOF. We independently replayed complete exported proof trees for Classes~$\mathcal{C}_1$ ($73{,}889$ nodes, $36{,}945$ leaves), $\mathcal{C}_2$ ($63{,}219$ nodes, $31{,}610$ leaves), and the $4$-facet global-maximum class $\mathcal{C}_5$ ($400{,}661$ nodes, $200{,}331$ leaves)---totalling $537{,}769$ nodes and $268{,}886$ certified leaves across both $D=1, 2$ and $m=3, 4$---with $100\%$ bit-for-bit leaf agreement and $0$ discrepancies, confirming end-to-end equivalence between the C++17 \texttt{\_\_int128} certifier and exact arbitrary-precision $\Q$ arithmetic (the $\mathcal{C}_1,\mathcal{C}_2$ tree replays are also executed automatically in CI on every commit).
+\end{enumerate}
+
+\noindent\textbf{Explicit Verification Boundary.} The analytic compactness/Hausdorff approximation step in Theorem~\ref{thm:pushing}, Minkowski's first and second theorems, and ACMS2021 Lemma~5.1 eq.~(14) are proved in standard prose in Sections~2, 3, and~5 (as is the self-contained algebraic proof of Theorem~\ref{thm:classify}). Full-scale $12.83\mathrm{M}$-leaf exhaustive tree replay across all $11$ classes is executed in exact-integer C++17 (\texttt{\_\_int128}) rather than inside the Lean~4 kernel, while the mathematical soundness of its multilinear vertex-attainment kernel and dyadic covering invariant is formally proved in Lean~4.36.0 and full exported proof trees are independently verified bit-for-bit by \texttt{replay\_cert.py} in pure arbitrary-precision $\Q$.
+
+\begin{table}[ht]
+\centering
+\caption{All $16$ audited standalone \texttt{Init}-only Lean~4.36.0 theorems in \texttt{Flt3Beta3} (\texttt{0 sorryAx}, \texttt{0 Lean.ofReduceBool}).}
+\label{tab:lean}
+\smallskip
+\footnotesize
+\begin{tabular}{@{}lll@{}}
+\toprule
+Theorem identifier & Module & \texttt{\#print axioms} \\
+\midrule
+\texttt{cramer\_3d\_exact} & \texttt{Rat3D} & \texttt{[propext, Classical.choice, Quot.sound]} \\
+\texttt{lp\_duality\_3facet} & \texttt{Rat3D} & \texttt{[propext, Classical.choice, Quot.sound]} \\
+\texttt{multilinear\_vertex\_attainment\_3d} & \texttt{Rat3D} & \texttt{[propext, Classical.choice, Quot.sound]} \\
+\texttt{certFuncHom\_vertex\_attainment} & \texttt{Rat3D} & \texttt{[propext, Classical.choice, Quot.sound]} \\
+\texttt{abs\_sum3\_iff\_signs} & \texttt{Rat3D} & \texttt{[propext, Quot.sound]} \\
+\texttt{minkowski\_parity\_midpoint} & \texttt{MinkowskiParity} & \texttt{[propext, Classical.choice, Quot.sound]} \\
+\texttt{d3\_cyc\_eliminated} & \texttt{MinkowskiParity} & \texttt{[propext, Classical.choice, Quot.sound]} \\
+\texttt{beta2\_exact\_from\_geometric\_params} & \texttt{MinkowskiParity} & \texttt{[propext, Classical.choice, Quot.sound]} \\
+\texttt{flt3\_3885\_arithmetic} & \texttt{ArithmeticAndWitnesses} & \emph{(axiom-free)} \\
+\texttt{flt3\_389\_beats\_uyar\_391} & \texttt{ArithmeticAndWitnesses} & \emph{(axiom-free)} \\
+\texttt{class15\_covering\_lt\_two} & \texttt{ArithmeticAndWitnesses} & \emph{(axiom-free)} \\
+\texttt{dyadic\_split\_cover} & \texttt{ArithmeticAndWitnesses} & \texttt{[propext, Quot.sound]} \\
+\texttt{golden\_cube\_dual\_length\_phi} & \texttt{ArithmeticAndWitnesses} & \emph{(axiom-free)} \\
+\texttt{symmetry\_generators\_unimodular} & \texttt{ArithmeticAndWitnesses} & \texttt{[propext, Classical.choice, Quot.sound]} \\
+\texttt{d1\_no\_m7\_det2\_obstruction} & \texttt{ArithmeticAndWitnesses} & \emph{(axiom-free)} \\
+\texttt{d2\_bcc\_s4\_transitivity\_generators} & \texttt{ArithmeticAndWitnesses} & \texttt{[propext, Classical.choice, Quot.sound]} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Concluding Remarks and Open Problems}
+
+By isolating the $11$ finite $\GL_3(\Z)$ classes of facet-pinned origin-symmetric polytopes and certifying them in exact integer arithmetic, we have broken the $6^{1/3}$ Mahler-conjecture barrier on $\beta_3$ and pushed Khinchin's three-dimensional flatness constant below $3.885$. Three natural open problems emerge immediately from our work:
+
+\begin{openprob}[Exact Value of $\beta_3$]
+Determine the exact value of $\beta_3 \in [1.650827, 1.73]$. Our global numerical searches across all $11$ classes peak at $\approx 1.65095$ on $4$-facet, $12$-vertex polytopes in Classes~$\mathcal{C}_3$ and~$\mathcal{C}_5$. Pushing our \texttt{\_\_int128} certifier down to $B^* = 1.66$ (with sharper polar-volume pruning on $m=5,6,7$) would already force $\Flt(3) < 3.815$.
+\end{openprob}
+
+\begin{openprob}[Exact $L_\infty$--$L_1$ Parallelepiped Constant $\beta_3^{\mathrm{cube}}$]
+Prove that the golden parallelepiped $C_\phi$ of Theorem~\ref{thm:lower}(a) is the unique global maximizer (up to $\GL_3(\Z)$) of $\lambda_1(B_\infty^3, \Lambda)\lambda_1(B_1^3, \Lambda^*)$ over all $3$-dimensional lattices, i.e., $\beta_3^{\mathrm{cube}} = \phi = \frac{1+\sqrt{5}}{2}$.
+\end{openprob}
+
+\begin{openprob}[Difference-Body Asymmetry Coupling]
+Our deduction of Theorem~\ref{thm:flt3} uses only that $K - K$ is origin-symmetric. Combining our finite parity classification of $C = K - K$ with Rogers--Shephard asymmetry constraints (when $K$ is non-symmetric, $K - K$ cannot attain the full $0$-symmetric worst case simultaneously with $\mu_1(K)^{-1}$ near $\Flt(3)$) is a promising route toward $\Flt(3) < 3.80$ and ultimately Codenotti--Santos's conjectured $2 + \sqrt{2}$.
+\end{openprob}
+
+\appendix
+\section{Explicit Unimodular Symmetry Reductions}\label{app:sym}
+
+For each class using a symmetry reduction in \texttt{certify\_exact\_int128.cpp}, we list the exact pinned facet $f_0$, the local affine coordinates $(u, v)$ on $Q_{f_0}(P)$ (with $a_{f_0}[c_1] = u$, $a_{f_0}[c_2] = v$, and $a_{f_0}[c_0]$ determined by $\langle a_{f_0}, p_{f_0} \rangle = 1$), the exact halfplane cuts defining the fundamental polygon $F \subset Q_{f_0}(P)$, and the exact tiling index $[Q_{f_0} : F]$ verified by pairwise interior-disjoint polygonal tilings in \texttt{verify\_zero\_float.py} (Check~3):
+
+\begin{center}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}clllcl@{}}
+\toprule
+Class & Facet $f_0$ ($p_{f_0}$) & Frame $(a_0;\, e_1, e_2)$ & Fundamental domain cuts & Index & Stabilizer \\
+\midrule
+$\mathcal{C}_1$    & $0$: $(1,0,0)$ & $(1,u,v)$ & $u \ge 0,\; v \ge 0,\; v \le u$ & $8\times$ & $B_3$ ($|G|=48$) \\
+$\mathcal{C}_3$    & $0$: $(1,0,0)$ & $(1,u,v)$ & $v \le u,\; u + 2v \ge 1$ & $6\times$ & $S_3$ on $\{u,v,1-u-v\}$ \\
+$\mathcal{C}_4$    & $0$: $(1,0,0)$ & $(1,u,v)$ & $v \ge 0,\; u \ge 1/2$ & $4\times$ & $\Z_2^2$ ($e_3\mapsto -e_3$, $e_2\mapsto e_1-e_2$) \\
+$\mathcal{C}_5$    & $3$: $(1,1,-1)$ & $(1-u+v, u, v)$ & $2u - v \le 1$ & $2\times$ & $\langle e_1 \leftrightarrow e_2 \rangle$ \\
+$\mathcal{C}_6$    & $3$: $(1,-1,0)$ & $(1+u, u, v)$ & $u \ge -1/2,\; v \ge 1/2,\; v - u \le 1$ & $8\times$ & $D_4$ ($|G|=16$) \\
+$\mathcal{C}_8$    & $0$: $(1,0,0)$ & $(1,u,v)$ & $v \le u,\; u + v \le 1$ & $4\times$ & $\Z_2^2$ ($|G|=48$) \\
+$\mathcal{C}_9$    & $5$: $(1,1,-1)$ & $(1-u+v, u, v)$ & $2u - v \le 1$ & $2\times$ & $\langle e_1 \leftrightarrow e_2 \rangle$ \\
+$\mathcal{C}_{10}$ & $0$: $(1,0,0)$ & $(1,u,v)$ & $u \ge 0,\; 2v - u \ge 1,\; 2v - 2u \le 1$ & $8\times$ & $D_4$ on diamond $(u, 2v-u-1)$ \\
+$\mathcal{C}_{11}$ & $0$: $(1,0,0)$ & $(1,u,v)$ & $v \ge 0$ & $2\times$ & $\langle e_3 \mapsto -e_3 \rangle$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{thebibliography}{9}
+
+\bibitem{ACMS2021}
+G.~Averkov, G.~Codenotti, A.~Macchia, and F.~Santos,
+\emph{A local maximizer for lattice width of 3-dimensional hollow bodies},
+Discrete Appl. Math. \textbf{291} (2021), 229--245; arXiv:1907.06199.
+
+\bibitem{CS2019}
+G.~Codenotti and F.~Santos,
+\emph{Hollow polytopes of large width},
+Proc. Amer. Math. Soc. \textbf{148} (2020), 835--850; arXiv:1812.00916.
+
+\bibitem{Hurkens1990}
+C.~A.~J.~Hurkens,
+\emph{Blowing up convex sets in the plane},
+Linear Algebra Appl. \textbf{134} (1990), 121--128.
+
+\bibitem{IS2020}
+H.~Iriyeh and M.~Shibata,
+\emph{Symmetric Mahler's conjecture for the volume product in the three dimensional case},
+Duke Math. J. \textbf{169} (2020), no.~6, 1077--1134.
+
+\bibitem{Khinchin1948}
+A.~Khinchin,
+\emph{A quantitative formulation of Kronecker's theory of approximation},
+Izv. Akad. Nauk SSSR Ser. Mat. \textbf{12} (1948), 113--122.
+
+\bibitem{Minkowski1896}
+H.~Minkowski,
+\emph{Geometrie der Zahlen},
+Teubner, Leipzig, 1896.
+
+\bibitem{Uyar2026}
+A.~Uyar,
+\emph{A rational upper bound of $3.91$ for the three-dimensional flatness constant},
+Preprint, Zenodo, December 2026, \texttt{doi:10.5281/zenodo.24852137}.
+
+\end{thebibliography}
+
+\end{document}
